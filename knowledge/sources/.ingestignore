@@ -1,0 +1,2 @@
+# Paths (relative to this folder) the drop-folder scan must skip. One per line; `dir/` prefixes and simple * globs.
+pdf/

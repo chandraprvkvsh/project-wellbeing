@@ -1,0 +1,73 @@
+name: CI
+
+# No secrets are used or needed. Tests that call the real OpenAI API skip themselves (or are excluded below)
+# when OPENAI_API_KEY is absent, so forks and pull requests from anyone run green offline.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck · build · offline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: wellbeing
+          POSTGRES_PASSWORD: wellbeing
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wellbeing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Deliberately empty: live-API tests must skip, never fail, without a key.
+      OPENAI_API_KEY: ""
+      PW_TEST_DB: wellbeing_test_ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
+      - name: Offline tests (unit + integration that need no OpenAI key)
+        run: npm run test:offline
+      - name: Vault auth regressions
+        run: npm run test:secure-auth
+      - name: Public defaults and location-only audit regressions
+        run: npm run test:public
+      - name: Secret scan (tracked files + history)
+        run: npm run secret-scan
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Validate compose file
+        run: PW_DB_PASSWORD=synthetic-ci-database-password docker compose config -q
+      - name: Validate optional secure configuration
+        run: LOCAL_MODEL=synthetic-ci-model docker compose -f compose.secure.yml -f compose.secure.local.yml config -q
+      - name: Validate encrypted hosted mode without a local model
+        run: REMOTE_MODEL=synthetic-ci-model REMOTE_ENV_FILE=/tmp/fictional-connection.env docker compose -f compose.secure.yml -f compose.secure.api.yml config -q
+      - name: Build the secure image (no run, no secrets)
+        run: docker compose -f compose.secure.yml build vault

@@ -1,0 +1,24 @@
+use_default_settings:
+  engines:
+    keep_only: [google, bing, duckduckgo, brave, wikipedia, startpage]
+search:
+  formats: [html, json]
+  autocomplete: ""
+  safe_search: 1
+server:
+  secret_key: "local-search-no-user-sessions-not-a-vault-key"
+  limiter: false
+  image_proxy: false
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 15.0
+general:
+  debug: false
+
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: startpage
+    disabled: false

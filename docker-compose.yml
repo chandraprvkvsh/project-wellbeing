@@ -1,0 +1,63 @@
+name: project-wellbeing
+services:
+  app:
+    build: .
+    image: project-wellbeing:local
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}
+      REMOTE_BASE_URL: ${REMOTE_BASE_URL:-}
+      REMOTE_MODEL: ${REMOTE_MODEL:-}
+      REMOTE_API_KEY: ${REMOTE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-none}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-}
+      OPENAI_EMBEDDING_DIMENSIONS: "1536"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      DATABASE_URL: postgres://wellbeing:${PW_DB_PASSWORD:?Set PW_DB_PASSWORD in .env}@db:5432/wellbeing
+      APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
+      WEB_SEARCH_ENABLED: ${WEB_SEARCH_ENABLED:-true}
+      SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
+      EMBEDDINGS_ENABLED: ${EMBEDDINGS_ENABLED:-false}
+      RAG_ENABLED: ${RAG_ENABLED:-false}
+      KNOWLEDGE_WATCH: ${KNOWLEDGE_WATCH:-false}
+      LOG_CONTENT: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+    volumes: [app_data:/app/data, app_knowledge:/app/knowledge]
+    depends_on:
+      db: {condition: service_healthy}
+      searxng: {condition: service_started}
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wellbeing
+      POSTGRES_PASSWORD: ${PW_DB_PASSWORD:?Set PW_DB_PASSWORD in .env}
+      POSTGRES_DB: wellbeing
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U wellbeing -d wellbeing]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  searxng:
+    image: searxng/searxng@sha256:8bdd9aa136b2dc3b9332cf24714fa34a375b8a1949a1201ec900c24d7378596e
+    volumes: [./docker/secure/searxng.yml:/etc/searxng/settings.yml:ro]
+    logging: {driver: none}
+volumes:
+  app_data:
+  app_knowledge:
+  database:

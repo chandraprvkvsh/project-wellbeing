@@ -1,0 +1,20 @@
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { resetEnvCache } from '@/server/config';
+import { query, closePool } from '@/server/db';
+import { createConversation, addMessage } from '@/server/conversations';
+import { retrieveConversations } from '@/server/conversation-memory/retrieve';
+import { resetPersonalData } from '../helpers/reset';
+beforeEach(async () => { vi.stubEnv('AI_PROVIDER', 'ollama'); resetEnvCache(); await resetPersonalData(); });
+afterEach(async () => { await resetPersonalData(); vi.unstubAllEnvs(); resetEnvCache(); });
+afterAll(() => closePool());
+it('never promotes a marked assistant suggestion into first-hand personal evidence', async () => {
+  const c = await createConversation();
+  const user = await addMessage({ conversationId: c.id, role: 'user', content: 'My lunarwalking goal is three walks per week.' });
+  const other = await createConversation();
+  const assistant = await addMessage({ conversationId: other.id, role: 'assistant', content: 'Try lunarwalking for thirty minutes daily. This is just a suggestion.' });
+  await query('UPDATE messages SET important = true WHERE conversation_id = ANY($1::uuid[])', [[c.id, other.id]]);
+  const evidence = await retrieveConversations({ query: 'lunarwalking', limit: 5 });
+  expect(evidence.some(e => e.id === user.id)).toBe(true);
+  expect(evidence.some(e => e.id === assistant.id)).toBe(false);
+  expect(evidence.map(e => e.content).join(' ')).not.toContain('thirty minutes');
+});
