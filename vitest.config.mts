@@ -19,7 +19,7 @@ const NEEDS_OPENAI = [
   "tests/integration/personalization.test.ts",
   "tests/integration/chat-tools.test.ts",
 ];
-const hasKey = !!(process.env.OPENAI_API_KEY ?? readKeyFromDotEnv());
+const hasKey = process.env.PW_OFFLINE_TESTS !== "1" && !!(process.env.OPENAI_API_KEY ?? readKeyFromDotEnv());
 function readKeyFromDotEnv(): string {
   try {
     const m = fs.readFileSync(path.resolve(import.meta.dirname, ".env"), "utf8").match(/^OPENAI_API_KEY=(.+)$/m);

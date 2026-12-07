@@ -1,0 +1,20 @@
+# Work history
+
+## 2026-12-07T14:20:45Z — native runtime and offline environment isolation verified
+- Branch/base: fix/native-local-runtime / b02e593cebd84842d3906947ba573445b046c510.
+- Changed: native launcher/compose override/docs, two build workers, compatible Next security patch, tests/setup.ts, vitest.config.mts and public regression tests; context/startup pointers.
+- Verification: production build and final typecheck passed; four native/environment tests passed; dependency audit zero known issues. Full offline 1,090 passed/41 skipped/2 failed; private-env contamination reproduced then fixed and both affected files passed (16 tests). No full-suite rerun after the narrow fix. Live UI/health/model/search/browser checks passed.
+- Decision: host runtime preserves loopback HTTP model guards. Offline tests must ignore private .env, including feature/model settings. Disposable test DB separate from live DB.
+- Next: requested PR after staged review/credential scan; no private config or user data published, no merge.
+
+## 2026-12-07T03:02:18Z — local model integration and focused verification
+- Branch/base: main / b02e593cebd84842d3906947ba573445b046c510. Changed: scripts/serve-native.mjs, compose.host.yml, package.json/package-lock.json (Next 16.4.6), next.config.ts (2 workers), tests/public/native-runtime.test.mjs, README.md; checkpoint/startup guidance maintained.
+- Why: connect through the explicit LAN model without relaxing app URL safety checks or changing private data.
+- Verification: Production build and typecheck passed; 3 native-runtime tests passed; npm audit 0; UI and /api/health HTTP 200 (DB/pgvector/9 migrations healthy); native Qwen probe passed in 569ms; public search returned 10 results with 3 engine errors.
+- Handoff: Full offline suite pending approval. The supporting DB is fresh; existing disk data was preserved. Optional encrypted-vault mode unchanged. No staging/commit/push. Checkpoint files remain untracked until a later authorized commit.
+
+## 2026-12-07T02:02:10Z — initialized local functionality checkpoint
+- Branch/base: main / b02e593cebd84842d3906947ba573445b046c510. Repository was clean at task start.
+- Changed: .context/STATUS.md, .context/HISTORY.md, AGENTS.md, CLAUDE.md; added durable checkpoints as required by the working agreement.
+- Verification: Git status/diffs/recent commits and package metadata inspected. No application tests run yet.
+- Next: inspect configuration and service state; verify local app behavior with the LAN model. No stage/commit/push authorization.

@@ -22,6 +22,7 @@ const csp = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { cpus: 2 },
   agentRules: false,
   poweredByHeader: false,
   // Native / node-only packages must not be bundled into route handlers.

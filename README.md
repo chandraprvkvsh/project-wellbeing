@@ -102,6 +102,27 @@ Fill `OLLAMA_MODEL` with an actual installed model tag; the blank above is inten
 
 The default URL reaches an Ollama service on the Docker host. Docker networking must permit that connection: a service bound only to host loopback may not be reachable on Linux. Configure a private, firewall-restricted interface deliberately; never expose an unauthenticated Ollama port publicly. The native adapter accepts only its approved local HTTP hostnames (`localhost`, `127.0.0.1`, IPv6 loopback, `ollama`, `host.docker.internal`) with no URL credentials or extra path. Other authenticated model servers can use the compatible API mode below. A `localhost` URL inside a container refers to that container, not the host.
 
+## Production host runtime on Linux
+
+The web app can run on the host while PostgreSQL and search run in Docker. This
+also supports a LAN model exposed through a fixed loopback TCP forwarder, without
+relaxing the provider's existing HTTP URL checks. Keep `.env` private and configure
+the model explicitly; no credentials belong in Git.
+
+```sh
+thermal-run -- docker compose -f docker-compose.yml -f compose.host.yml up -d db searxng
+thermal-run -- npm ci --ignore-scripts --no-audit --no-fund
+thermal-run -- npm run build
+thermal-run -- npm run start:native
+```
+
+The supporting ports are loopback-only: PostgreSQL `5433`, search `8888`, and the
+app `3000` (or `APP_PORT`). The native launcher derives the database connection
+from `PW_DB_PASSWORD`, applies migrations, and starts production Next on
+`127.0.0.1`. Explicit `DATABASE_URL` and `SEARXNG_URL` settings take precedence.
+Next builds use two workers. Keep using `thermal-run` and the laptop's thermal
+policy. This mode does not change the optional encrypted-vault deployment.
+
 ## Other providers
 
 ### Generic OpenAI-compatible Chat Completions mode
