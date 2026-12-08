@@ -92,6 +92,9 @@ export async function composeInstructions(i: ComposeInput): Promise<string> {
   }
   if (i.analysis.correctionLikely) notes.push("The user's message may correct earlier information. Follow the current statement and acknowledge the change.");
   if (i.degraded?.length) notes.push(`Some parts of retrieval were unavailable (${i.degraded.join(", ")}). If that limits your answer, say so briefly.`);
+  // Placed last among the notes, next to the user's message: this model follows the nearest instruction and otherwise answers a grieving
+  // message with headed, bulleted advice (measured: 5 of 6 live eval runs failed the short, no-list check).
+  if (i.analysis.intent === "emotional_support") notes.push("# Reply style for this message\nThe user is sharing feelings. Reply in at most five short sentences of plain warm prose: no lists, no bold, no headings. Reflect what they said in their own words. Do not give advice or next steps unless they ask for them. End with at most one gentle question, or none.");
   if (!i.evidenceBlock) notes.push(`No personal context, memories${i.settings.ragEnabled ? ", conversations or library passages" : " or conversations"} were retrieved for this message. Do not assume or invent anything about the user's life; answer from general knowledge and, if personal specifics matter, ask.`);
 
   return [...parts, await skillInstructions(i.analysis), notes.join("\n"), i.evidenceBlock].filter(Boolean).join("\n\n");
