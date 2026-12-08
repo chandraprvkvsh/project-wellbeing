@@ -1,5 +1,10 @@
 # Work history
 
+## 2026-12-08T01:41:09Z — common native runtime and Linux full suite verified
+- Branch/base: fix/native-local-runtime / c35fb1c9a188a2127e21d32db41398d548b02fdc. Changed native launcher env priority/symlink preflight, opt-in build workers, portable regressions/docs and CI matrix. Privacy test now checks tracked manifest, not a live empty runtime folder.
+- Verification: regressions failed before fixes; 17 public + 14 vault-auth checks passed; full offline 1,092 passed/41 skipped (126.72s), build/typecheck passed, audit zero. Disposable DB isolated from live data; local service restarted after successful build. Native Mac CI pending.
+- Next: push existing PR, collect native Mac/live Qwen checks; no merge, preserve user data.
+
 ## 2026-12-07T14:25:58Z — requested PR opened
 - Branch/base: fix/native-local-runtime / 2d20d9098811f000756d004e17e976b5a86a2c0c. Tested source commit pushed; PR https://github.com/chandraprvkvsh/project-wellbeing/pull/1 is open.
 - Changed: checkpoint publication metadata only; source/test results unchanged. No tests repeated for documentation-only handoff. Private configuration excluded; no automatic merge.

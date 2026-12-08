@@ -18,6 +18,20 @@ export function nativeEnvironment(source) {
   return env;
 }
 
+export function loadNativeFiles(root) {
+  // Match Next production precedence while retaining literal data parsing.
+  const files = ['.env.production.local', '.env.local', '.env.production', '.env']
+    .map(name => path.join(root, name)).filter(file => {
+      let info;
+      try { info = fs.lstatSync(file); }
+      catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+      if (info.isSymbolicLink()) throw Error('Refusing a symlinked environment file');
+      if (!info.isFile()) throw Error('Expected a regular environment file');
+      return true;
+    });
+  for (const file of files) process.loadEnvFile(file);
+}
+
 function child(args, env) {
   return new Promise((resolve, reject) => {
     const processChild = spawn(process.execPath, args, { env, stdio: 'inherit' });
@@ -38,14 +52,7 @@ function child(args, env) {
 async function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   process.chdir(root);
-  // Node parses literal environment-file data. No shell eval or command substitution.
-  for (const name of ['.env.local', '.env']) {
-    const file = path.join(root, name);
-    if (fs.existsSync(file)) {
-      if (fs.lstatSync(file).isSymbolicLink()) throw Error('Refusing a symlinked environment file');
-      process.loadEnvFile(file);
-    }
-  }
+  loadNativeFiles(root);
   const env = nativeEnvironment(process.env);
   const migrated = await child(['--import', 'tsx', 'scripts/migrate.ts'], env);
   if (migrated !== 0) return migrated;
