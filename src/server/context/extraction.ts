@@ -206,13 +206,12 @@ export async function patchCandidate(id: string, patch: { statement?: string; ca
     const statement = cleanText(patch.statement).trim();
     if (!statement) throw new AppError("validation_failed", "Statement cannot be empty.");
     add("statement", statement);
-    sets.push("user_confirmed = true");
   }
   if (patch.category !== undefined) add("category", assertSlug(patch.category));
-  if (patch.status) {
-    add("status", patch.status);
-    sets.push(patch.status === "approved" ? "user_confirmed = true" : "user_confirmed = false");
-  }
+  if (patch.status) add("status", patch.status);
+  // One assignment only (a second one is a Postgres error). An explicit status decides; a bare edit confirms the item.
+  if (patch.status) sets.push(patch.status === "approved" ? "user_confirmed = true" : "user_confirmed = false");
+  else if (patch.statement !== undefined) sets.push("user_confirmed = true");
   if (!sets.length) throw new AppError("bad_request", "Nothing to update.");
   const r = await queryOne<CandRow>(`UPDATE context_candidates SET ${sets.join(", ")} WHERE id = $1 AND user_id = $2 RETURNING ${CAND_COLS}`, params);
   if (!r) throw new AppError("not_found", "Candidate not found.");

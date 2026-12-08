@@ -1,5 +1,12 @@
 # Work history
 
+## 2026-12-08T12:30:00Z — self-hosted OpenAI-compatible model fixes
+- Branch/base: fix/self-hosted-qwen-endpoint / c5ea22e (PR #1 squash-merged). Changed: src/server/ai/openrouter-provider.ts (reasoning_effort "none" only for non-openrouter.ai hosts; web search through SearXNG unless the host is openrouter.ai or OPENROUTER_WEB_PLUGIN=true), src/server/config/index.ts (OPENROUTER_WEB_PLUGIN), src/server/context/extraction.ts (patchCandidate: one user_confirmed assignment, explicit status decides), src/server/orchestrator/compose.ts (short plain-prose reply style for emotional_support), plus 4 new tests and one updated integration test.
+- Why: found with live runs against a self-hosted model: thinking tokens, an OpenRouter-only web plugin that a local server cannot serve, a 500 on candidate edits, and long bulleted answers to a distressed message.
+- Verification: tsc clean; full offline suite on disposable Postgres 1,106 passed / 42 skipped (89 files); 17 public + 14 vault-auth checks passed. Live-model checks were run on the development branch, not repeated on this snapshot.
+- Not ported (this snapshot lacks the files): answer-guards leaked-reasoning stripping and the own-data research gating in chat.ts.
+- Next: none for this PR; port the two remaining fixes only if chat.ts and answer-guards.ts are added to main.
+
 ## 2026-12-08T01:41:09Z — common native runtime and Linux full suite verified
 - Branch/base: fix/native-local-runtime / c35fb1c9a188a2127e21d32db41398d548b02fdc. Changed native launcher env priority/symlink preflight, opt-in build workers, portable regressions/docs and CI matrix. Privacy test now checks tracked manifest, not a live empty runtime folder.
 - Verification: regressions failed before fixes; 17 public + 14 vault-auth checks passed; full offline 1,092 passed/41 skipped (126.72s), build/typecheck passed, audit zero. Disposable DB isolated from live data; local service restarted after successful build. Native Mac CI pending.

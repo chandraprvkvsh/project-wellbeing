@@ -26,6 +26,7 @@ beforeAll(async () => {
   vi.stubEnv("AI_PROVIDER", "openrouter");
   vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test-local");
   vi.stubEnv("OPENROUTER_BASE_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`);
+  vi.stubEnv("OPENROUTER_WEB_PLUGIN", "true"); // the mock server stands in for OpenRouter, whose web plugin these tests cover
   vi.stubEnv("OPENROUTER_MODEL", "test/free");
   resetEnvCache();
 });

@@ -45,6 +45,8 @@ const EnvSchema = z.object({
   SECURE_INSTANCE_NAME: z.string().max(32).default(''),
   OPENROUTER_API_KEY: z.string().default(""),
   OPENROUTER_BASE_URL: z.string().url().default("https://openrouter.ai/api/v1"),
+  // "true" keeps OpenRouter's own web plugin for a proxy host; unset = only for openrouter.ai (a self-hosted server searches through SearXNG).
+  OPENROUTER_WEB_PLUGIN: z.enum(["true", "false"]).optional(),
   OPENROUTER_MODEL: z.string().default(""),
   OPENROUTER_UTILITY_MODEL: z.string().optional(),
   EMBEDDINGS_ENABLED: bool(false),
