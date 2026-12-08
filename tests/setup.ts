@@ -1,11 +1,12 @@
-// Per-test-file environment. Loads .env (real OpenAI key for live-API tests) but ALWAYS points the database at an
+// Per-test-file environment. Explicit live runs may load .env; offline runs never read private configuration.
+// ALWAYS points the database at an
 // isolated test DB and the data dir at a temp folder, so tests can never modify real personal data.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const envPath = path.resolve(__dirname, "..", ".env");
-if (fs.existsSync(envPath)) {
+if (process.env.PW_OFFLINE_TESTS !== "1" && fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, "");

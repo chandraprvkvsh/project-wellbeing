@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
+const buildCpus = process.env.PW_BUILD_CPUS;
+if (buildCpus !== undefined && (!/^[1-9]\d*$/.test(buildCpus) || Number(buildCpus) > 64)) {
+  throw new Error("PW_BUILD_CPUS must be an integer from 1 to 64 when set");
+}
 /**
  * Content-Security-Policy: everything is first-party. `connect-src 'self'` and `img-src 'self' data:` mean a
  * prompt-injected answer can't exfiltrate private context through image URLs or background requests.
@@ -22,6 +26,7 @@ const csp = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  ...(buildCpus ? { experimental: { cpus: Number(buildCpus) } } : {}),
   agentRules: false,
   poweredByHeader: false,
   // Native / node-only packages must not be bundled into route handlers.

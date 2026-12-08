@@ -28,9 +28,12 @@ test('runtime, exports, secrets and knowledge uploads remain ignored while conte
   const ignored = ['data/context/private.md', 'data/exports/backup.zip', 'data/config/provider.json', 'data/uploads/private.pdf', 'knowledge/sources/upload.txt', '.env', '.env.local', '.secure-vault/ciphertext', 'node_modules/example'];
   const actual = execFileSync('git', ['check-ignore', '--stdin'], { cwd: root, input: ignored.join('\n') + '\n', encoding: 'utf8' }).trim().split('\n');
   assert.deepEqual(actual, ignored);
-  for (const folder of fs.readdirSync(path.join(root, 'data'))) {
-    assert.deepEqual(fs.readdirSync(path.join(root, 'data', folder)), ['.gitkeep']);
-  }
+  // A running native app legitimately has ignored logs/data. Inspect the Git
+  // manifest, never private working-directory contents or an empty-checkout assumption.
+  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'data'], { cwd: root, encoding: 'utf8' })
+    .split('\0').filter(Boolean);
+  assert.ok(tracked.length > 0);
+  for (const file of tracked) assert.match(file, /^data\/[^/]+\/\.gitkeep$/);
 });
 test('startup cannot download or seed knowledge', () => {
   const entrypoint = fs.readFileSync(path.join(root, 'docker/entrypoint.sh'), 'utf8');

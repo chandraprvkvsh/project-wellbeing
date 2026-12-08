@@ -71,3 +71,34 @@ jobs:
         run: REMOTE_MODEL=synthetic-ci-model REMOTE_ENV_FILE=/tmp/fictional-connection.env docker compose -f compose.secure.yml -f compose.secure.api.yml config -q
       - name: Build the secure image (no run, no secrets)
         run: docker compose -f compose.secure.yml build vault
+
+  portable-native:
+    name: Native launcher and build · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PW_BUILD_CPUS: "2"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      OPENAI_API_KEY: ""
+      PW_OFFLINE_TESTS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Public native/config regressions (no DB or model credentials)
+        run: npm run test:public
+      - name: Native production build
+        run: npm run build
