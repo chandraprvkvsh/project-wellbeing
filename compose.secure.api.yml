@@ -1,0 +1,37 @@
+# Requires Compose with !override support. Explicit hosted inference, encrypted local storage.
+services:
+  vault:
+    environment:
+      AI_PROVIDER: remote
+      REMOTE_BASE_URL: http://remote-model-relay:8080/v1
+      REMOTE_MODEL: ${REMOTE_MODEL:?Set REMOTE_MODEL to your endpoint model ID}
+      REMOTE_MAX_OUTPUT_TOKENS: ${REMOTE_MAX_OUTPUT_TOKENS:-4096}
+    depends_on: !override
+      remote-model-relay: {condition: service_started}
+      searxng: {condition: service_started}
+  ollama:
+    profiles: [local-only]
+  model-pull:
+    profiles: [local-only]
+  remote-model-relay:
+    image: wellbeing-secure:local
+    entrypoint: [node, /secure/remote-relay.mjs]
+    user: "1000:1000"
+    read_only: true
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      REMOTE_MODEL: ${REMOTE_MODEL:?Set REMOTE_MODEL to your endpoint model ID}
+      REMOTE_MAX_OUTPUT_TOKENS: ${REMOTE_MAX_OUTPUT_TOKENS:-4096}
+    secrets: [remote_model]
+    networks: [private, inference]
+    mem_limit: 128m
+    memswap_limit: 128m
+    logging: {driver: none}
+secrets:
+  remote_model:
+    file: ${REMOTE_ENV_FILE:?Set REMOTE_ENV_FILE to a private connection file}
+networks:
+  inference:

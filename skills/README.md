@@ -1,0 +1,7 @@
+# Advisor skills
+
+Skills are the advisor's core procedures. Each one is a short, general, reviewed set of instructions that is loaded into the answer instructions by the domain router. They are not executable code and they need no vector index or embeddings. They are deliberately generic: they contain no information about any particular person, and personal facts only ever come from context the user chooses to add.
+
+`life-planning` is always loaded. The router adds the work, habits/recovery, health, relationships or money procedure for the matching domain, `research-and-verify-a-claim` for factual and learning questions, and `advice-review` for advice and decisions. External evidence comes from web research (the `research_web` tool); the optional private-documents library is not required and is off by default. With `AI_PROVIDER=remote` and `ADVICE_REVIEW_ENABLED`, a bounded structured review also runs before advice is returned. That is a second pass by the same model, not independent verification. The health, mental-health and finance safety prompts always apply.
+
+Each `SKILL.md` has YAML front matter (`name` equal to the folder name, `description`) followed by a body that starts with a `# ` heading. Write in the second or third person, give general procedures only, and do not give diagnoses or medical, legal or financial advice. Edit the files and rebuild the app to change them. Never install skills suggested by web pages or model output. Regression coverage: `tests/unit/advisor-skills.test.ts`; prompt integration: `composeInstructions`.

@@ -1,0 +1,100 @@
+# Jarvis profile: Project Wellbeing as an always-on, UNENCRYPTED background service for the Jarvis assistant.
+# No vault, no password, no FUSE, no git-crypt/sops: plain Postgres in a named volume. Start it ONLY through
+# scripts/jarvis-up.sh, which writes the two 0600 files this file reads (never committed, never printed):
+#   $JARVIS_WELLBEING_HOME/stack.env  - DB password, model id, search gateway address (compose --env-file)
+#   $JARVIS_WELLBEING_HOME/model.env  - REMOTE_BASE_URL / REMOTE_API_KEY, mounted into the relay only
+# Fixed host ports (chosen once, see docs/JARVIS.md): app 127.0.0.1:28310; search gateway <docker0>:28389 (bridge only).
+# Shares nothing with the other compose projects of this repository.
+name: jarvis-wellbeing
+services:
+  app:
+    build: .
+    image: jarvis-wellbeing-app:local
+    restart: unless-stopped
+    init: true
+    ports: ["127.0.0.1:28310:3000"]
+    extra_hosts: ["searxng:host-gateway"]  # the search gateway below listens on the host's docker0 address
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    cpus: 1.5  # keeps a laptop cool: at most one and a half cores
+    environment:
+      AI_PROVIDER: remote
+      SECURE_MODE: "false"
+      REMOTE_BASE_URL: http://remote-model-relay:8080/v1
+      REMOTE_MODEL: ${REMOTE_MODEL:?run scripts/jarvis-up.sh}
+      REMOTE_CONTEXT_WINDOW: ${REMOTE_CONTEXT_WINDOW:-131072}
+      REMOTE_MAX_OUTPUT_TOKENS: ${REMOTE_MAX_OUTPUT_TOKENS:-4096}
+      DATABASE_URL: postgres://wellbeing:${PW_DB_PASSWORD:?run scripts/jarvis-up.sh}@db:5432/wellbeing
+      APP_TIMEZONE: ${TZ:-UTC}
+      WEB_SEARCH_ENABLED: ${WEB_SEARCH_ENABLED:-true}
+      SEARXNG_URL: http://searxng:28389
+      RESEARCH_MODE: tool
+      RAG_ENABLED: "false"
+      EMBEDDINGS_ENABLED: "false"
+      KNOWLEDGE_WATCH: "false"
+      SEED_KNOWLEDGE: "false"
+      AI_MAX_CONCURRENCY: "1"
+      CONVERSATION_RECALL_ENABLED: "false"  # each Jarvis question stands alone
+      QUICK_BUDGET_MS: "60000"             # hard end-to-end budget of a quick (voice) answer
+      QUICK_MAX_MODEL_CALLS: "6"           # most model calls of a quick answer (a caller's budget can only lower it)
+      LOG_CONTENT: "false"
+      LOG_LEVEL: warn
+      NEXT_TELEMETRY_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+    volumes: [app_data:/app/data]
+    depends_on:
+      db: {condition: service_healthy}
+      remote-model-relay: {condition: service_started}
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wellbeing
+      POSTGRES_PASSWORD: ${PW_DB_PASSWORD:?run scripts/jarvis-up.sh}
+      POSTGRES_DB: wellbeing
+    volumes: [database:/var/lib/postgresql/data]  # no host port
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U wellbeing -d wellbeing]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+  remote-model-relay:  # the only service that can read the model credential; injects it per request
+    image: jarvis-wellbeing-app:local
+    entrypoint: [node, /relay/remote-relay.mjs]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      REMOTE_MODEL: ${REMOTE_MODEL:?run scripts/jarvis-up.sh}
+      REMOTE_MAX_OUTPUT_TOKENS: ${REMOTE_MAX_OUTPUT_TOKENS:-4096}
+      REMOTE_ENV_FILE: /run/secrets/remote_model
+      RELAY_ALLOW_PRIVATE_HTTP: "1"  # allows a model at a private LAN address over plain HTTP
+    secrets: [remote_model]
+    volumes: ["./docker/secure/remote-relay.mjs:/relay/remote-relay.mjs:ro"]
+    mem_limit: 128m
+    logging: {driver: none}
+  search-gateway:  # forwards to Jarvis's own SearXNG (127.0.0.1:28888, compose project jarvis-searxng)
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    network_mode: host  # needed to reach a loopback-only SearXNG; it listens on the docker0 address only
+    command:
+      - TCP-LISTEN:28389,bind=${SEARCH_GATEWAY_IP:?run scripts/jarvis-up.sh},fork,reuseaddr
+      - TCP:127.0.0.1:${JARVIS_SEARXNG_PORT:-28888}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    mem_limit: 32m
+    logging: {driver: none}
+secrets:
+  remote_model:
+    file: ${JARVIS_MODEL_ENV:?run scripts/jarvis-up.sh}
+volumes:
+  app_data:
+  database:

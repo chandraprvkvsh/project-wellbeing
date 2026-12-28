@@ -1,0 +1,10 @@
+# Run only db and searxng from Compose; the production web app runs on the host.
+# Usage: docker compose -f docker-compose.yml -f compose.host.yml up -d db searxng
+services:
+  db:
+    ports: ["127.0.0.1:5433:5432"]
+    cpus: 1
+  searxng:
+    ports: ["127.0.0.1:8888:8080"]
+    cpus: 1
+    restart: unless-stopped

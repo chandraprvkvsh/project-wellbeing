@@ -1,0 +1,8 @@
+# Explicit local choice; applies only to local startup, never hosted mode.
+services:
+  vault:
+    environment:
+      OLLAMA_MODEL: ${LOCAL_MODEL:?Set LOCAL_MODEL to an installed model tag}
+  model-pull:
+    environment:
+      LOCAL_MODEL: ${LOCAL_MODEL:?Set LOCAL_MODEL to an installed model tag}

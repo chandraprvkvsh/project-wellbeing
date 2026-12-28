@@ -1,0 +1,25 @@
+# Keep the build context small and free of personal data / secrets.
+.git
+.github
+node_modules
+.next
+.env
+.env.*
+!.env.example
+data
+# books you drop into knowledge/sources are mounted at runtime, never baked into the image
+knowledge/sources
+**/.DS_Store
+*.log
+playwright-report
+test-results
+coverage
+
+# Local browser/test artifacts are never runtime image inputs
+.playwright-cli
+output
+
+.secure-vault
+__pycache__
+**/__pycache__
+*.pyc
